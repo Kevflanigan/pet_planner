@@ -39,7 +39,7 @@ textarea{min-height:60px;resize:vertical}
 .month{margin-top:26px}
 .month h3{font-size:22px;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.dow{font-size:12px;color:var(--mute);text-align:center;font-weight:600}
+.dow{font-size:13px;color:var(--mute);text-align:center;font-weight:600}
 .day{min-height:78px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:5px 6px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
 .day:hover{border-color:var(--brand)}
 .day .n{font-weight:600;font-size:14px}
@@ -59,7 +59,7 @@ textarea{min-height:60px;resize:vertical}
 .wk .info{min-width:0}
 .wk .info b{display:block}
 .wk .info small{color:var(--mute)}
-.tag{font-size:12px;font-weight:600;background:var(--lock);padding:2px 8px;border-radius:99px;color:var(--brand-d)}
+.tag{font-size:13px;font-weight:600;background:var(--lock);padding:2px 8px;border-radius:99px;color:var(--brand-d)}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:92vh;box-shadow:0 20px 60px #0004}
 dialog::backdrop{background:#0a1a2099}
 .dlg{padding:20px}
@@ -73,8 +73,8 @@ dialog::backdrop{background:#0a1a2099}
 body:has(#dlg.archive-fullscreen[open]) #archiveDock{display:none}
 .dlg h2{font-size:24px;margin-bottom:8px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:480px){.row{grid-template-columns:1fr}.day{min-height:64px;padding:3px 4px}.day .earn{font-size:12px}.grid{gap:3px}
-.schedule-sticky{margin:0 -14px;padding:10px 14px 12px}.schedule-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.schedule-actions .btn{padding:9px 3px;font-size:clamp(11px,2.5vw,14px)}.view-switch button{font-size:12px;padding:9px 1px}.capacity{padding:12px}.capacity h2{font-size:20px}.capacity-row{grid-template-columns:78px minmax(55px,1fr) auto;gap:7px}.capacity-month{font-size:13px}.capacity-bar{height:20px}.capacity-metric{font-size:13px}.capacity-metric small{font-size:11px}}
+@media(max-width:480px){.row{grid-template-columns:1fr}.day{min-height:64px;padding:3px 4px}.day .earn{font-size:13px}.grid{gap:3px}
+.schedule-sticky{margin:0 -14px;padding:10px 14px 12px}.schedule-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.schedule-actions .btn{padding:9px 3px;font-size:clamp(11px,2.5vw,14px)}.view-switch button{font-size:13px;padding:9px 1px}.capacity{padding:12px}.capacity h2{font-size:20px}.capacity-row{grid-template-columns:78px minmax(55px,1fr) auto;gap:7px}.capacity-month{font-size:13px}.capacity-bar{height:20px}.capacity-metric{font-size:13px}.capacity-metric small{font-size:13px}}
 @media(min-width:700px){.capacity-row{grid-template-columns:150px minmax(160px,1fr) 120px}.schedule-sticky{padding:12px 0 14px}}
 .choices{display:flex;gap:8px;flex-wrap:wrap}
 .choices label{margin:0;font-weight:500;cursor:pointer}
@@ -165,11 +165,11 @@ header.top .wrap{padding:10px 14px}
 .day .earn{font-weight:800;font-size:13px;color:var(--brand)}
 .capacity{padding:8px 10px;margin:8px 0 6px;border-radius:12px}
 .capacity h2{font-size:14px;margin:0 0 2px}
-.capacity-row{padding:5px 0;gap:8px;font-size:12px}
+.capacity-row{padding:5px 0;gap:8px;font-size:13px}
 .capacity-bar{height:7px;border-radius:99px}
-.capacity-metric{font-size:12px}
-.capacity-metric small{display:inline;margin-left:4px;font-size:11px}
-.capacity-revenue{padding-top:6px;margin-top:2px;font-size:12px}
+.capacity-metric{font-size:13px}
+.capacity-metric small{display:inline;margin-left:4px;font-size:13px}
+.capacity-revenue{padding-top:6px;margin-top:2px;font-size:13px}
 .wk-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .btn.locked{background:#E6EBE8;color:#7A8892;border-color:#D7DFDB;cursor:not-allowed}
 .skel{border-radius:12px;background:linear-gradient(90deg,#E4EAE6 25%,#F2F5F3 37%,#E4EAE6 63%);background-size:400% 100%;animation:shimmer 1.3s ease infinite}
@@ -182,7 +182,7 @@ header.top .wrap{padding:10px 14px}
 .wk.is-locked .info{flex:1 1 100%}
 .wk.is-locked .wk-actions{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-left:0}
 .wk.is-locked .wk-actions .btn{width:100%;padding:9px 4px;font-size:14px;white-space:nowrap}
-.status-locked{display:inline-block;margin:3px 0;padding:2px 10px;border-radius:999px;background:#E6EBE8;color:#7A8892;font-size:12px;font-weight:600}
+.status-locked{display:inline-block;margin:3px 0;padding:2px 10px;border-radius:999px;background:#E6EBE8;color:#7A8892;font-size:13px;font-weight:600}
 .session{display:flex;align-items:center;gap:8px}
 .wscroll{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .wnav{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--brand-d);background:#fff;color:var(--brand-d);font-size:18px;padding:0}
@@ -207,7 +207,7 @@ header.top .wrap{padding:10px 14px}
 .status-locked{margin:0;white-space:nowrap}
 .wk-date-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .wk-date-row>b{min-width:0}
-.wk-date-action{flex:none;padding:7px 10px;font-size:12px;white-space:nowrap;min-height:34px}
+.wk-date-action{flex:none;padding:7px 10px;font-size:13px;white-space:nowrap;min-height:34px}
 .wk .info{min-width:0;flex:1}
 .wk.is-locked{padding-bottom:14px}
 .wk.is-locked .wk-actions{grid-template-columns:1fr 1fr;gap:8px}
@@ -225,7 +225,7 @@ header.top .wrap{padding:10px 14px}
 .refstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px;text-align:center}
 .refstats>div{background:var(--bg);border-radius:12px;padding:10px 4px}
 .refstats b{display:block;font-size:20px}
-.refstats small{color:var(--mute);font-size:12px}
+.refstats small{color:var(--mute);font-size:13px}
 .brandmark{flex:none;height:44px;width:auto;border-radius:12px;background:#fcfcf1;border:2px solid #ffffff66;object-fit:cover;display:block}
 header.top .wrap{justify-content:flex-start;gap:10px}
 header.top .logo{flex:0 1 auto;min-width:0}
@@ -393,7 +393,7 @@ async function savePet(v, info){
   state.pets = state.pets || {}; state.pets[k] = p;
   if(!sb){ try { localStorage.setItem('petrounds:pets:'+state.user, JSON.stringify(state.pets)); } catch(e){ toast('Photo not saved: this device is out of space.', true); } return; }
   const r = await sb.from('pet_profiles').upsert({user_id:state.uid, pet_key:k, ...p});
-  if(r.error) toast(state.petsReady ? 'Photo and Regular tag not saved. Check your connection and save again.' : 'Run pet-profiles.sql in Supabase to save photos and Regulars.', true);
+  if(r.error) toast(state.petsReady ? 'Photo and Regular tag not saved. Check your connection and save again.' : 'Photos and Regulars can’t be saved at the moment. Please contact us.', true);
 }
 const shrinkPhoto = file => new Promise((ok, bad) => {
   const url = URL.createObjectURL(file), img = new Image();
@@ -429,7 +429,7 @@ let cloudSnap = new Map();
 function syncMessage(d){
   d = String(d || '');
   if(/WEEK_LOCKED/.test(d)) return 'a visit in a locked week was changed. Unlock that week, then tap here to retry.';
-  if(/check constraint|visits_type_check/i.test(d)) return 'a visit has a pet type the database does not accept (run 12-allow-other-pet-type.sql). Tap here to retry.';
+  if(/check constraint|visits_type_check/i.test(d)) return 'a visit has a pet type that can’t be saved. Change it, or contact us. Tap here to retry.';
   if(/row-level security|permission denied/i.test(d)) return 'your access may have ended.';
   if(/failed to fetch|network|load failed/i.test(d)) return 'check your connection. Tap here to retry.';
   return d.slice(0, 120) + ' Tap here to retry.';
@@ -555,7 +555,7 @@ function renderAuth(){
     ${reg ? `<div class="row"><div><label for="fn">First name</label><input type="text" id="fn" required autocomplete="given-name"></div><div><label for="ln">Last name</label><input type="text" id="ln" required autocomplete="family-name"></div></div>
     <label for="bz">Business name</label><input type="text" id="bz" required maxlength="60" autocomplete="organization">${sb ? `<label for="rc">Referral code (optional)</label><input type="text" id="rc" maxlength="20" autocapitalize="characters" value="${esc(REF_PARAM)}">` : ''}
     <div class="bankbox"><b>Bank details for your invoices (optional)</b>
-      <p style="font-size:13px;margin:6px 0"><b>Saved only in this browser, not in your account.</b> They are cleared when you sign out, and won't appear on your other devices. They are sent only when you email an invoice, so your client can pay you.</p>
+      <p style="font-size:13px;margin:6px 0"><b>Saved only in this browser, not in your account.</b> They stay in this browser after you sign out, and won't appear on your other devices. Don't save them on a shared device. They are sent only when you email an invoice, so your client can pay you.</p>
       <label for="racc">Account number</label><input type="text" id="racc" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 digits">
       <label for="rsort">Sort code</label><input type="text" id="rsort" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="00-00-00"></div>` : ''}
     <label for="em">Email address</label><input type="email" id="em" required autocomplete="email" placeholder="you@example.com">
@@ -563,7 +563,7 @@ function renderAuth(){
     <button class="btn primary" style="width:100%;margin-top:6px">${reg ? 'Create account' : 'Email me a sign-in code'}</button>
     <p style="font-size:13px;margin-top:14px">${sb ? 'No password needed. We email you a secure sign-in code each time.' : 'Demo mode: accounts and data stay on this device. Add your Supabase keys to switch on real accounts.'}</p>
     <p style="font-size:13px;margin-top:8px">By continuing you agree to our <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--brand)">Privacy policy</a>.</p>
-    <p style="font-size:12px;color:var(--mute);margin-top:4px">Version ${APP_VERSION} · Last updated ${APP_UPDATED}</p></form>`;
+    <p style="font-size:13px;color:var(--mute);margin-top:4px">Version ${APP_VERSION} · Last updated ${APP_UPDATED}</p></form>`;
   document.querySelectorAll('[name=av]').forEach(r => r.onchange = () => { const em = $('#em').value; state.authView = r.value; renderAuth(); $('#em').value = em; });
   $('#af').onsubmit = async e => {
     e.preventDefault();
@@ -663,7 +663,7 @@ function accountPageHtml(){
     ${inviteHtml() || '<p class="empty">Invite codes are available once you are signed in to your account.</p>'}
     <section class="weeks" style="margin-top:12px"><h3>Contact us</h3><p class="sub">Have a question, need help or want to get in touch?</p><button class="btn primary" id="contactBtn" style="width:100%">Contact us</button></section>
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--brand)">Privacy policy</a><button class="btn danger" id="delAcct">Delete account</button></div>
-    <p class="empty" style="font-size:12px;text-align:center;margin:12px 0 0">Version ${APP_VERSION} · Last updated ${APP_UPDATED}</p>
+    <p class="empty" style="font-size:13px;text-align:center;margin:12px 0 0">Version ${APP_VERSION} · Last updated ${APP_UPDATED}</p>
   </div>`;
 }
 function bindAccountPage(){
@@ -760,14 +760,14 @@ function render(){
     rt.onchange = async () => {
       if(!sb){ toast('Reminders need a signed-in account.', true); rt.checked = false; return; }
       const { error } = await sb.rpc('set_visit_reminders', {p_on: rt.checked});
-      if(error){ toast('Run 09-reports-reminders.sql in Supabase first.', true); rt.checked = !rt.checked; return; }
+      if(error){ toast('Sorry, that didn’t save. Please try again.', true); rt.checked = !rt.checked; return; }
       state.remind = rt.checked; toast(rt.checked ? 'Evening reminders on' : 'Evening reminders off');
     };
   }
   const doLogout = async () => {
     if(sb && state.sync === 'Saving…'){ clearTimeout(syncTimer); await syncNow(); }
     try { if(sb) await sb.auth.signOut(); } catch(e){}
-    localStorage.removeItem('petrounds:session'); localStorage.removeItem(bankKey());
+    localStorage.removeItem('petrounds:session');
     sessionStorage.setItem('petrounds:loggedout', '1');
     state = {user:null, uid:null, profile:null, authView:'login', pendingEmail:'', loading:false, cloudReady:false, service:DEFAULT_SERVICE, visits:[], locked:{}, invoices:{}, pay:'', offset:0};
     history.replaceState(null, '', location.pathname + location.search);
@@ -856,7 +856,7 @@ function unlockWeek(mk){
 const isArchived = mk => !!(state.archived && state.archived[mk]);
 function archiveWeek(mk){
   if(!canWrite()) return blocked();
-  if(sb && !state.hasArchiveCol){ alert('Archiving needs one small database update. Run 07-archive.sql in Supabase, then reload the page.'); return; }
+  if(sb && !state.hasArchiveCol){ alert('Archiving isn’t available at the moment. Please contact us.'); return; }
   if(!confirm('Archive this week? It moves to History. Its visits and invoices are kept and you can restore it at any time.')) return;
   state.archived = {...(state.archived || {}), [mk]: new Date().toISOString()};
   save(); render();
@@ -1214,6 +1214,12 @@ function openEarn(){
 function bankKey(){ return 'petrounds:bank:' + (state.user || ''); }
 function getBank(){ try { return JSON.parse(localStorage.getItem(bankKey())) || {acc:'', sort:''}; } catch(e){ return {acc:'', sort:''}; } }
 function setBank(b){ try { localStorage.setItem(bankKey(), JSON.stringify(b)); } catch(e){} }
+const bankOk = (acc, sort) => /^\d{8}$/.test(String(acc || '').replace(/\D/g, '')) && /^\d{6}$/.test(String(sort || '').replace(/\D/g, ''));
+const BANK_MSG = 'Enter an 8-digit account number and a 6-digit sort code.';
+function noEmailNote(mk){
+  const list = households(mk).filter(h => !h.email);
+  return list.length ? `<p class="msg" style="min-height:0"><b>Not being invoiced (no email saved):</b> ${list.map(h => esc(h.name)).join(', ')}. Add an email to their visits, then invoice them.</p>` : '';
+}
 function toast(msg, bad){
   let t = $('#toast');
   if(!t){ t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); }
@@ -1260,7 +1266,7 @@ function openInvoiceList(){
     b.disabled = true;
     const { error } = await sb.rpc('set_invoice_paid', {p_id: b.dataset.pay, p_paid: b.dataset.to === '1'});
     await loadInvoices(); openInvoiceList();
-    toast(error ? 'Run 09-reports-reminders.sql in Supabase first.' : (b.dataset.to === '1' ? 'Marked as paid' : 'Marked as unpaid'), !!error);
+    toast(error ? 'Sorry, that didn’t save. Please try again.' : (b.dataset.to === '1' ? 'Marked as paid' : 'Marked as unpaid'), !!error);
   });
 }
 function downloadCsv(name, rows){
@@ -1332,7 +1338,8 @@ function unlockArchived(mk){
 }
 function autoArchiveIfAllInvoicesSent(mk){
   const rows = Object.values(state.invDb || {}).filter(r => r.week_start === mk);
-  if(!rows.length || !rows.every(r => r.status === 'sent' || r.status === 'paid')) return false;
+  const done = r => r.status === 'sent' || r.status === 'paid';
+  if(!rows.length || !rows.every(done) || !households(mk).every(h => h.email && rows.some(r => done(r) && r.customer_email.toLowerCase() === h.email))) return false;
   if(isArchived(mk)) return true;
   state.archived = {...(state.archived || {}), [mk]: new Date().toISOString()};
   save();
@@ -1395,7 +1402,8 @@ function openInvoices(mk){
       <label for="bacc">Bank account number</label><input type="text" id="bacc" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 digits" value="${esc(getBank().acc)}">
       <label for="bsort">Sort code</label><input type="text" id="bsort" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="00-00-00" value="${esc(getBank().sort)}">
       <label for="bterm">Payment terms (days)</label><input type="number" id="bterm" min="0" max="365" value="7">
-      <p class="empty" style="font-size:12px;margin:8px 0 0">Bank details stay on this device and are only sent in the invoice email.</p></div>
+      <p class="empty" style="font-size:13px;margin:8px 0 0">Bank details are saved in this browser, even after you sign out. They are sent only when you email an invoice.</p></div>
+    ${noEmailNote(mk)}
     <button class="btn primary" id="proceedClients" style="width:100%;margin:4px 0 10px">Proceed to Clients to Invoice</button>
     <div class="actions"><button class="btn" id="x">Close</button></div>`);
   $('#x').onclick = close;
@@ -1405,17 +1413,18 @@ function openInvoices(mk){
     keepBank();
     const terms = parseInt($('#bterm').value,10);
     if(!(terms >= 0 && terms <= 365)){ toast('Enter payment terms between 0 and 365 days.', true); return; }
+    if(!bankOk($('#bacc').value, $('#bsort').value)){ toast(BANK_MSG, true); return; }
     const pending = hs.filter(h => h.email && !(state.mailLog || []).some(l => l.week_start===mk && l.customer_email===h.email && l.kind==='invoice_customer' && l.status==='sent'));
-    if(!pending.length){ show(`<h2>All clients reviewed</h2><p>There are no pending clients to invoice for this week.</p><div class="actions"><button class="btn primary" id="done">Close</button></div>`); $('#done').onclick=()=>{close();render();}; return; }
+    if(!pending.length){ show(`<h2>All clients reviewed</h2><p>There are no pending clients to invoice for this week.</p>${noEmailNote(mk)}<div class="actions"><button class="btn primary" id="done">Close</button></div>`); $('#done').onclick=()=>{close();render();}; return; }
     dlg.classList.add('archive-fullscreen');
     reviewInvoiceClient(mk, pending, 0, terms);
   };
 }
 
-async function reviewInvoiceClient(mk, clients, index, terms){
+async function reviewInvoiceClient(mk, clients, index, terms, skipped = []){
   if(index >= clients.length){
     await loadInvoices(); autoArchiveIfAllInvoicesSent(mk); render();
-    show(`<div style="max-width:760px;margin:0 auto"><h2>Invoicing complete</h2><p>All clients in this review have been processed.</p><div class="actions"><button class="btn primary" id="finishReview">Finish</button></div></div>`);
+    show(`<div style="max-width:760px;margin:0 auto"><h2>Invoicing complete</h2><p>${skipped.length ? 'Skipped, still to invoice: ' + skipped.map(esc).join(', ') + '.' : 'All clients in this review have been processed.'}</p>${noEmailNote(mk)}<div class="actions"><button class="btn primary" id="finishReview">Finish</button></div></div>`);
     $('#finishReview').onclick=()=>{close();render();}; return;
   }
   const h=clients[index], keyInv=mk+'|'+h.email;
@@ -1426,13 +1435,14 @@ async function reviewInvoiceClient(mk, clients, index, terms){
     <div class="bankbox"><b>Client details</b><p><b>${esc(h.name)}</b></p><p>${esc(h.email||'No email address')}</p><p>${visits.length} visit${visits.length===1?'':'s'} · <b>${money(sumPrice(visits))}</b></p></div>
     <label for="reviewInvNo">Invoice number</label><div class="inv-number-wrap"><input id="reviewInvNo" type="text" maxlength="40" value="${esc(number)}" placeholder="Automatic (for example INV-2026-0001)" autocomplete="off"><span class="edit-indicator" title="Editable invoice number" aria-label="Invoice number is editable"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></span></div>
     <div class="preview" style="white-space:normal"><b>Visits included</b><table style="margin:8px 0"><tr><th>Date</th><th>Pet / service</th><th>Amount</th></tr>${visits.map(v=>`<tr><td>${fmtDay(parse(v.date))} ${esc(v.time)}</td><td>${esc(v.name)} · ${esc(v.type)}</td><td>${money(visitPrice(v))}</td></tr>`).join('')}</table><p><b>Total: ${money(sumPrice(visits))}</b></p><p>Payment terms: ${terms} days</p><p>Bank account: ${esc(getBank().acc || 'Not entered')}<br>Sort code: ${esc(getBank().sort || 'Not entered')}</p></div>
-    <div class="msg" id="reviewMsg"></div><div class="actions"><button class="btn" id="reviewCancel">Cancel</button><button class="btn primary" id="invoiceClient">Invoice Client</button></div></div>`);
+    <div class="msg" id="reviewMsg"></div><div class="actions"><button class="btn" id="reviewCancel">Cancel</button><button class="btn" id="reviewSkip">Skip</button><button class="btn primary" id="invoiceClient">Invoice Client</button></div></div>`);
+  $('#reviewSkip').onclick=()=>reviewInvoiceClient(mk,clients,index+1,terms,[...skipped,h.name]);
   $('#reviewCancel').onclick=()=>{close();render();};
   $('#invoiceClient').onclick=async()=>{
     const b=$('#invoiceClient'), msg=$('#reviewMsg'), customNo=$('#reviewInvNo').value.trim();
     if(!customNo && !sb){msg.textContent='Enter an invoice number before continuing.';return;}
     if(!h.email){msg.textContent='This client has no email address saved.';return;}
-    b.disabled=true;b.textContent='Preparing invoice…';msg.textContent='';
+    b.disabled=true;$('#reviewSkip').disabled=true;b.textContent='Preparing invoice…';msg.textContent='';
     try{
       let invoice=(state.invDb||{})[keyInv];
       if(!invoice){
@@ -1452,7 +1462,7 @@ async function reviewInvoiceClient(mk, clients, index, terms){
           throw new Error(/NUMBER_IN_USE/.test(m) ? 'That invoice number is already used. Choose another, or leave it blank for automatic numbering.'
             : /INVALID_NUMBER/.test(m) ? 'Use letters, numbers, spaces and - _ / . only (up to 40 characters).'
             : /NOT_EDITABLE/.test(m) ? 'This invoice has already been sent, so its number can no longer be changed.'
-            : 'The invoice number could not be saved. Run 11-invoice-number.sql in Supabase.');
+            : 'The invoice number could not be saved. Please try again.');
         }
         await loadInvoices(); invoice=(state.invDb||{})[keyInv]||invoice;
       }
@@ -1469,8 +1479,8 @@ async function reviewInvoiceClient(mk, clients, index, terms){
         location.href=`mailto:${encodeURIComponent(h.email)}?subject=${encodeURIComponent(state.service+' invoice '+customNo)}&body=${encodeURIComponent(invoiceText(mk,h).replace(invNo(mk,h.email),customNo))}`;
       }
       await loadInvoices();
-      reviewInvoiceClient(mk,clients,index+1,terms);
-    }catch(err){b.disabled=false;b.textContent='Invoice Client';msg.textContent=err?.message||'Could not invoice this client. Please try again.';}
+      reviewInvoiceClient(mk,clients,index+1,terms,skipped);
+    }catch(err){b.disabled=false;$('#reviewSkip').disabled=false;b.textContent='Invoice Client';msg.textContent=err?.message||'Could not invoice this client. Please try again.';}
   };
 }
 
@@ -1556,12 +1566,17 @@ function showInvoice(inv, note){
     show(`<h2>Send invoice?</h2><p>Send invoice to: <b>${esc(inv.customer_email)}</b>?</p>
       <p class="empty">A copy will also be sent to: <b>${esc(inv.business_email)}</b></p>
       <div class="preview" style="white-space:normal">Customer: ${esc(inv.customer_name)}<br>Invoice: ${esc(inv.invoice_number)}<br>Total: ${money(Number(inv.total))}<br>Due: ${fmtLong(parse(inv.due_date))}</div>
+      <label for="sacc">Account number</label><input type="text" id="sacc" inputmode="numeric" maxlength="8" autocomplete="off" value="${esc(getBank().acc)}">
+      <label for="ssort">Sort code</label><input type="text" id="ssort" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="00-00-00" value="${esc(getBank().sort)}">
       <div class="msg" id="im"></div>
       <div class="actions"><button class="btn" id="bk2">Back</button><button class="btn primary" id="go">Confirm and send</button></div>`);
     $('#bk2').onclick = () => showInvoice(inv);
     $('#go').onclick = async () => {
+      const acc = $('#sacc').value.replace(/\D/g, ''), sort = $('#ssort').value.replace(/\D/g, '');
+      if(!bankOk(acc, sort)){ $('#im').textContent = BANK_MSG; return; }
+      setBank({acc, sort});
       const b = $('#go'); b.disabled = true; b.textContent = 'Sending…';
-      const { data, error } = await sb.functions.invoke('send-invoice', { body: { invoice_id: inv.id } });
+      const { data, error } = await sb.functions.invoke('send-invoice', { body: { invoice_id: inv.id, bank: { account: acc, sort_code: sort } } });
       await loadInvoices();
       const fresh = Object.values(state.invDb).find(r => r.id === inv.id) || inv;
       const ok = !error && data && !data.error;
