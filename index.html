@@ -504,7 +504,24 @@ async function loadInvoices(){
     state.mailLog = el.data || [];
   } catch(e){ state.invDb = {}; state.mailLog = []; }
 }
+// Sign-in lasts 30 days from the day the code or link was used
+const SESSION_DAYS = 30;
+function signInExpiry(sess){
+  let at = 0;
+  try {
+    const c = JSON.parse(atob(sess.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+    at = Math.min(...(c.amr || []).map(a => a.timestamp).filter(Boolean)) * 1000;
+  } catch(e){}
+  if(!Number.isFinite(at) || !at) at = Date.parse(sess.user.last_sign_in_at) || Date.now();
+  return at + SESSION_DAYS * 86400000;
+}
 async function applySession(sess){
+  if(sess && sess.user && Date.now() >= signInExpiry(sess)){
+    state.expired = true;
+    try { await sb.auth.signOut({scope:'local'}); } catch(e){}
+    sess = null;
+  }
+  if(sess && sess.user) state.expiresAt = signInExpiry(sess);
   if(sess && sess.user){
     localStorage.removeItem('petrounds:pending');
     if(state.uid === sess.user.id && state.cloudReady) return;
@@ -559,7 +576,8 @@ function renderAuth(){
       <label for="racc">Account number</label><input type="text" id="racc" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 digits">
       <label for="rsort">Sort code</label><input type="text" id="rsort" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="00-00-00"></div>` : ''}
     <label for="em">Email address</label><input type="email" id="em" required autocomplete="email" placeholder="you@example.com">
-    <div class="msg" id="am"></div>
+    ${sb ? `<p style="font-size:14px;margin:10px 0"><b>You stay signed in for 30 days.</b> After that you’ll need to sign in again with a new code.</p>` : ''}
+    <div class="msg" id="am">${state.expired ? 'Your 30 days are up. Please sign in again.' : ''}</div>
     <button class="btn primary" style="width:100%;margin-top:6px">${reg ? 'Create account' : 'Email me a sign-in code'}</button>
     <p style="font-size:13px;margin-top:14px">${sb ? 'No password needed. We email you a secure sign-in code each time.' : 'Demo mode: accounts and data stay on this device. Add your Supabase keys to switch on real accounts.'}</p>
     <p style="font-size:13px;margin-top:8px">By continuing you agree to our <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--brand)">Privacy policy</a>.</p>
@@ -724,7 +742,7 @@ function render(){
   app.innerHTML = `
   <header class="top"><div class="wrap"><button type="button" class="accountBtn" id="accountBtn" aria-label="Account" title="Account"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.6-4 3.2-6 7.5-6s6.9 2 7.5 6"/></svg></button><div class="logo">${esc(state.service)}</div>${LOGO_MARK}
     <div class="session"><button type="button" class="avatar" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Open menu"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-      <div class="menu" id="acctMenu" hidden><div class="who"><b>${esc(displayName())}</b><small>${esc(state.user)}</small></div><div><button type="button" class="mi" data-mi="run">Today's visit schedule</button><button type="button" class="mi" data-mi="invlist">Invoices</button><button type="button" class="mi" data-mi="earn">Earnings</button><button type="button" class="mi" data-mi="xvis">Export visits (CSV)</button><button type="button" class="mi" data-mi="xinv">Export invoices (CSV)</button><button type="button" class="mi" id="clearVisits" style="color:var(--warn)">Clear visits</button><label class="mi-check"><input type="checkbox" id="remToggle"> Evening visit reminder email</label></div></div></div></div></header>
+      <div class="menu" id="acctMenu" hidden><div class="who"><b>${esc(displayName())}</b><small>${esc(state.user)}</small>${state.expiresAt ? `<small style="display:block">Sign in again by ${fmtLong(new Date(state.expiresAt))}</small>` : ''}</div><div><button type="button" class="mi" data-mi="run">Today's visit schedule</button><button type="button" class="mi" data-mi="invlist">Invoices</button><button type="button" class="mi" data-mi="earn">Earnings</button><button type="button" class="mi" data-mi="xvis">Export visits (CSV)</button><button type="button" class="mi" data-mi="xinv">Export invoices (CSV)</button><button type="button" class="mi" id="clearVisits" style="color:var(--warn)">Clear visits</button><label class="mi-check"><input type="checkbox" id="remToggle"> Evening visit reminder email</label></div></div></div></div></header>
   <main class="wrap">
     <div class="schedule-sticky" aria-label="Schedule controls">
       <div class="schedule-actions">
@@ -1605,7 +1623,10 @@ function openSummary(mk){
 
 if(sb){
   sb.auth.getSession().then(({data}) => applySession(data.session)).catch(() => applySession(null));
-  sb.auth.onAuthStateChange((ev, sess) => { if(ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') applySession(sess); });
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'visible' && state.user) sb.auth.getSession().then(({data}) => { if(data.session && Date.now() >= signInExpiry(data.session)) applySession(data.session); });
+  });
+  sb.auth.onAuthStateChange((ev, sess) => { if(ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(() => applySession(sess), 0); });
 } else { load(); render(); }
 })();
 </script>
