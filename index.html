@@ -553,7 +553,11 @@ function renderAuth(){
   $('#app').innerHTML = `<form class="login" id="af">${LOGO}
     <div class="choices"><label><input type="radio" name="av" value="login" ${reg ? '' : 'checked'}><span>Log in</span></label><label><input type="radio" name="av" value="register" ${reg ? 'checked' : ''}><span>Register</span></label></div>
     ${reg ? `<div class="row"><div><label for="fn">First name</label><input type="text" id="fn" required autocomplete="given-name"></div><div><label for="ln">Last name</label><input type="text" id="ln" required autocomplete="family-name"></div></div>
-    <label for="bz">Business name</label><input type="text" id="bz" required maxlength="60" autocomplete="organization">${sb ? `<label for="rc">Referral code (optional)</label><input type="text" id="rc" maxlength="20" autocapitalize="characters" value="${esc(REF_PARAM)}">` : ''}` : ''}
+    <label for="bz">Business name</label><input type="text" id="bz" required maxlength="60" autocomplete="organization">${sb ? `<label for="rc">Referral code (optional)</label><input type="text" id="rc" maxlength="20" autocapitalize="characters" value="${esc(REF_PARAM)}">` : ''}
+    <div class="bankbox"><b>Bank details for your invoices (optional)</b>
+      <p style="font-size:13px;margin:6px 0"><b>Saved only in this browser, not in your account.</b> They are cleared when you sign out, and won't appear on your other devices. They are sent only when you email an invoice, so your client can pay you.</p>
+      <label for="racc">Account number</label><input type="text" id="racc" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 digits">
+      <label for="rsort">Sort code</label><input type="text" id="rsort" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="00-00-00"></div>` : ''}
     <label for="em">Email address</label><input type="email" id="em" required autocomplete="email" placeholder="you@example.com">
     <div class="msg" id="am"></div>
     <button class="btn primary" style="width:100%;margin-top:6px">${reg ? 'Create account' : 'Email me a sign-in code'}</button>
@@ -567,17 +571,21 @@ function renderAuth(){
     if(!/^\S+@\S+\.\S+$/.test(email)){ msg.textContent = 'Enter a valid email address, like you@example.com.'; return; }
     const profile = reg ? {first:$('#fn').value.trim(), last:$('#ln').value.trim(), business:$('#bz').value.trim(), ref:$('#rc') ? $('#rc').value.trim().toUpperCase() : ''} : null;
     if(reg && !(profile.first && profile.last && profile.business)){ msg.textContent = 'Fill in your first name, last name and business name.'; return; }
+    const acc = reg ? $('#racc').value.replace(/\D/g, '') : '', sort = reg ? $('#rsort').value.replace(/\D/g, '') : '';
+    if((acc || sort) && !(/^\d{8}$/.test(acc) && /^\d{6}$/.test(sort))){ msg.textContent = 'Enter an 8-digit account number and a 6-digit sort code, or leave both blank.'; return; }
+    const keepRegBank = () => { if(acc) try { localStorage.setItem('petrounds:bank:' + email, JSON.stringify({acc, sort})); } catch(e){} };
     const noAccount = 'No account found for that email. Choose Register to create one.';
     if(sb){
       msg.textContent = 'Sending…';
       const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: reg, emailRedirectTo: location.origin + location.pathname,
         data: reg ? {first_name:profile.first, last_name:profile.last, business:profile.business, referral_code:profile.ref || undefined} : undefined } });
       if(error){ msg.textContent = /signups not allowed/i.test(error.message) ? noAccount : error.message; return; }
+      keepRegBank();
       localStorage.setItem(PENDING_KEY, JSON.stringify({email, at: Date.now()}));
       state.pendingEmail = email; state.authView = 'sent'; render();
     } else {
       const pk = 'petrounds:profile:' + email;
-      if(reg) localStorage.setItem(pk, JSON.stringify(profile));
+      if(reg){ localStorage.setItem(pk, JSON.stringify(profile)); keepRegBank(); }
       const saved = localStorage.getItem(pk);
       if(!saved){ msg.textContent = noAccount; return; }
       state.user = email; state.profile = JSON.parse(saved); state.service = state.profile.business;
