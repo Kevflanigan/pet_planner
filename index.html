@@ -267,6 +267,8 @@ dialog .dlg input,dialog .dlg textarea,dialog .dlg select,dialog .dlg .preview{-
 .schedule-sticky{margin-left:0!important;margin-right:0!important}
 .view-switch{gap:0!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;padding:3px!important}
 .view-switch button,.view-switch button:last-child{box-shadow:none;padding:6px 2px!important;font-size:13px!important}
+.today-map{height:320px;border-radius:14px;position:relative;z-index:0;isolation:isolate}.today-map[hidden]{display:none}.pin{display:grid;place-items:center;min-width:34px;height:34px;padding:0 4px;border-radius:999px;background:#0b7a55;color:#fff;border:2px solid #fff;font:700 14px/1 sans-serif;box-shadow:0 2px 6px #0006}.stop-no{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#0b7a55;color:#fff;font-size:13px}a.btn{text-decoration:none;display:inline-block;text-align:center}
+.inv-paid .h span,.inv-paid>small{text-decoration:line-through;opacity:.65}
 </style>
 </head>
 <body>
@@ -751,10 +753,10 @@ function render(){
         <button type="button" class="btn" id="pawsBtn">🐾 Regulars</button>
       </div>
       <div class="view-switch" role="group" aria-label="Schedule view">
+        <button type="button" data-view="today" aria-pressed="false">Today</button>
         <button type="button" data-view="agenda" aria-pressed="false">Agenda</button>
         <button type="button" data-view="week" aria-pressed="false">Week</button>
         <button type="button" data-view="month" class="active" aria-pressed="true">Month</button>
-        <button type="button" data-view="quarter" aria-pressed="false">3 Month</button>
       </div>
     </div>
     <p class="hint" id="sync" style="text-align:right;margin:6px 0 0${state.syncErr ? ';color:var(--warn)' : ''}">${sb ? esc(state.sync) : ''}</p>
@@ -836,6 +838,7 @@ function setScheduleView(view){
     return;
   }
   monthBox.hidden=true; alt.hidden=false;
+  if(view==='today'){ renderToday(alt); return; }
   if(view==='week'){
     const start=state.weekStart||mondayOf(new Date()); const dates=Array.from({length:7},(_,i)=>addDays(start,i));
     alt.innerHTML=`<section class="month">${weekScroller(start)}${dates.map(d=>{const k=key(d),vs=visitsOn(k);return `<div class="visit" data-k="${k}"><div class="h"><span>${fmtDay(d)}</span><span>${money(sumPrice(vs))}</span></div>${vs.length?vs.map(v=>`<small>${esc(v.time||'')} · ${esc(v.name||'Visit')} · ${esc(v.hname||'Client')}</small>`).join(''):'<small>No visits scheduled</small>'}</div>`}).join('')}</section>`;
@@ -844,6 +847,65 @@ function setScheduleView(view){
     const upcoming=state.visits.filter(v=>v.date>=todayKey).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
     alt.innerHTML=`<section class="month"><h3>Upcoming visits</h3>${upcoming.length?upcoming.map(v=>`<div class="visit"><div class="h"><span>${fmtDay(parse(v.date))} · ${esc(v.time||'')}</span><span>${money(visitPrice(v))}</span></div><small>${esc(v.name||'Visit')} · ${esc(v.type||'Pet')} · ${esc(v.hname||'Client')}</small></div>`).join(''):'<p class="empty">No upcoming visits.</p>'}</section>`;
   }
+}
+
+// ---- Today: map and ordered stops ----
+let leafletLoad, dayMap;
+const geoCache = {};
+const pcNorm = p => String(p || '').toUpperCase().replace(/\s+/g, '');
+function loadLeaflet(){
+  if(window.L && window.L.map) return Promise.resolve();
+  return leafletLoad || (leafletLoad = new Promise((res, rej) => {
+    const base = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+    const add = (tag, props) => { const el = Object.assign(document.createElement(tag), props); el.crossOrigin = 'anonymous'; document.head.appendChild(el); return el; };
+    add('link', {rel:'stylesheet', href:base + 'leaflet.css', integrity:'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H'});
+    const js = add('script', {src:base + 'leaflet.js', integrity:'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'});
+    js.onload = res; js.onerror = () => { leafletLoad = null; js.remove(); rej(new Error('map')); };
+  }));
+}
+async function geocode(codes){
+  const need = [...new Set(codes)].filter(c => c && !(c in geoCache));
+  for(let i = 0; i < need.length; i += 100){
+    const r = await fetch('https://api.postcodes.io/postcodes', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({postcodes:need.slice(i, i + 100)})});
+    if(!r.ok) throw new Error('lookup');
+    (await r.json()).result.forEach(x => { const g = x.result; geoCache[pcNorm(x.query)] = g && g.latitude != null ? [g.latitude, g.longitude] : null; });
+  }
+}
+function renderToday(alt){
+  const vs = visitsOn(todayKey);
+  if(dayMap){ dayMap.remove(); dayMap = null; }
+  alt.innerHTML = `<section class="month"><h3>Today, ${fmtLong(new Date())}</h3>
+    ${vs.length ? `<p class="msg" id="mapMsg" role="status" style="min-height:0">Loading map…</p><div id="dayMap" class="today-map" hidden></div>
+    <p style="font-size:13px">Numbers show visit order by time. The dashed line joins stops and is not a road route. Pins mark the postcode, not the exact door. To draw the map, postcodes are sent to postcodes.io and map images come from OpenStreetMap.</p>
+    ${vs.map((v, i) => `<div class="visit"><div class="h"><span><b class="stop-no">${i + 1}</b> ${esc(v.time || '')} · ${esc(v.name || 'Visit')}${v.done ? ' ✓' : ''}</span></div>
+      <small>${esc(v.hname || 'Client')} · ${esc(v.address || '')} ${esc(v.postcode || '')}</small>
+      <div class="actions" style="margin-top:8px">${v.postcode ? `<a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((v.address || '') + ' ' + v.postcode)}">Directions</a>` : ''}<button type="button" class="btn" data-today>Visit details</button></div></div>`).join('')}`
+    : '<p class="empty">No visits today.</p>'}</section>`;
+  alt.querySelectorAll('[data-today]').forEach(b => b.onclick = () => openDay(todayKey));
+  if(vs.length) drawDayMap(vs);
+}
+async function drawDayMap(vs){
+  const box = $('#dayMap'), msg = $('#mapMsg');
+  try {
+    await Promise.all([loadLeaflet(), geocode(vs.map(v => pcNorm(v.postcode)))]);
+  } catch(e){ msg.textContent = 'The map couldn’t load. Check your signal and tap Today again. Your visits are listed below.'; return; }
+  if(!box.isConnected || state.view !== 'today') return;
+  const stops = new Map(), missing = [];
+  vs.forEach((v, i) => {
+    const c = pcNorm(v.postcode), at = geoCache[c];
+    if(!at){ missing.push(i + 1); return; }
+    if(!stops.has(c)) stops.set(c, {at, nums:[]});
+    stops.get(c).nums.push(i + 1);
+  });
+  msg.textContent = missing.length ? `Not on the map, check the postcode: visit ${missing.join(', ')}.` : '';
+  if(!stops.size) return;
+  if(dayMap){ dayMap.remove(); dayMap = null; }
+  box.hidden = false;
+  dayMap = L.map(box);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(dayMap);
+  L.polyline(vs.map(v => geoCache[pcNorm(v.postcode)]).filter(Boolean), {dashArray:'6 8', weight:3, color:'#0b7a55'}).addTo(dayMap);
+  stops.forEach(s => L.marker(s.at, {title:'Visit ' + s.nums.join(', '), icon:L.divIcon({className:'', html:`<span class="pin">${s.nums.join(',')}</span>`, iconSize:[34,34], iconAnchor:[17,17]})}).addTo(dayMap));
+  dayMap.fitBounds([...stops.values()].map(s => s.at), {padding:[30,30], maxZoom:15});
 }
 
 function monthHtml(m){
@@ -1274,7 +1336,7 @@ function openInvoiceList(){
   const rows = Object.values(state.invDb || {}).sort((a, b) => b.invoice_number.localeCompare(a.invoice_number));
   const sum = f => money(rows.filter(r => f(invStatus(r))).reduce((t, r) => t + Number(r.total), 0));
   show(`<h2>Invoices</h2><p class="empty" style="margin-top:0">Outstanding ${sum(x => x === 'sent' || x === 'overdue')} · Overdue <b class="st-overdue">${sum(x => x === 'overdue')}</b> · Paid ${sum(x => x === 'paid')}</p>
-    ${rows.map(r => { const st = invStatus(r); return `<div class="visit"><div class="h"><span>${esc(r.invoice_number)} · ${esc(r.customer_name)}</span><span>${money(Number(r.total))}</span></div>
+    ${rows.map(r => { const st = invStatus(r); return `<div class="visit${st === 'paid' ? ' inv-paid' : ''}"><div class="h"><span>${esc(r.invoice_number)} · ${esc(r.customer_name)}</span><span>${money(Number(r.total))}</span></div>
       <small>Due ${fmtLong(parse(r.due_date))} · <b class="st-${st}">${esc(st)}</b>${r.reminder_sent_at ? ' · reminder sent' : ''}</small>
       <div class="actions" style="margin-top:8px"><button class="btn" data-iv="${r.id}">View</button>${st === 'paid' ? `<button class="btn" data-pay="${r.id}" data-to="0">Mark unpaid</button>` : st === 'draft' ? '' : `<button class="btn primary" data-pay="${r.id}" data-to="1">Mark as paid</button>`}</div></div>`; }).join('') || '<p class="empty">No invoices yet. Lock a week, then open Invoices on its card.</p>'}
     <div class="actions"><button class="btn primary" id="x">Close</button></div>`);
