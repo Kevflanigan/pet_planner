@@ -269,6 +269,7 @@ dialog .dlg input,dialog .dlg textarea,dialog .dlg select,dialog .dlg .preview{-
 .view-switch button,.view-switch button:last-child{box-shadow:none;padding:6px 2px!important;font-size:13px!important}
 .today-map{height:320px;border-radius:14px;position:relative;z-index:0;isolation:isolate}.today-map[hidden]{display:none}.pin{display:grid;place-items:center;min-width:34px;height:34px;padding:0 4px;border-radius:999px;background:#0b7a55;color:#fff;border:2px solid #fff;font:700 14px/1 sans-serif;box-shadow:0 2px 6px #0006}.stop-no{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#0b7a55;color:#fff;font-size:13px}a.btn{text-decoration:none;display:inline-block;text-align:center}
 .slot-row{margin-bottom:8px}.slot-row .row[hidden]{display:none}
+.pf-item{display:flex;flex-direction:column;align-items:stretch;gap:4px}.pf-item .pf-star{flex:1}
 .inv-paid .h span,.inv-paid>small{text-decoration:line-through;opacity:.65}
 </style>
 </head>
@@ -412,9 +413,16 @@ function openPaws(){
   const latest = {};
   state.visits.slice().sort((a,b) => a.date.localeCompare(b.date)).forEach(v => latest[petKey(v)] = v);
   const stars = Object.entries(state.pets || {}).filter(([,p]) => p.regular).sort((a,b) => a[1].name.localeCompare(b[1].name));
-  show(`<h2>🐾 Paws of Fame</h2>${stars.length ? `<p class="empty">Tap a pet to book another visit.</p><div class="pf-wall">${stars.map(([k,p]) => `<button type="button" class="pf-star" data-star="${esc(k)}">${petPic(latest[k] || p)}<b>${esc(p.name)}</b><small>${esc(p.hname || '')}</small></button>`).join('')}</div>` : '<p class="empty">No regulars yet. Tick “Regular” when you add or edit a visit.</p>'}
+  show(`<h2>🐾 Paws of Fame</h2>${stars.length ? `<p class="empty">Tap a pet to book another visit.</p><div class="pf-wall">${stars.map(([k,p]) => `<div class="pf-item"><button type="button" class="pf-star" data-star="${esc(k)}">${petPic(latest[k] || p)}<b>${esc(p.name)}</b><small>${esc(p.hname || '')}</small></button><button type="button" class="btn" data-unstar="${esc(k)}" aria-label="Remove ${esc(p.name)} from Paws of Fame">Remove</button></div>`).join('')}</div>` : '<p class="empty">No regulars yet. Tick “Regular” when you add or edit a visit.</p>'}
     <div class="actions"><button class="btn primary" id="x">Close</button></div>`);
   $('#x').onclick = close;
+  document.querySelectorAll('[data-unstar]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.unstar, p = state.pets[k];
+    if(!confirm(`Remove ${p.name} from Paws of Fame? Their visits and photo are kept.`)) return;
+    b.disabled = true;
+    await savePet({name:p.name, hname:p.hname, type:p.type, hemail:k.slice(k.lastIndexOf('|') + 1)}, {photo:p.photo, regular:false});
+    openPaws();
+  });
   document.querySelectorAll('[data-star]').forEach(b => b.onclick = () => {
     const v = latest[b.dataset.star];
     if(!v) return toast('No past visit to copy. Use Add visit.', true);
