@@ -890,14 +890,15 @@ function renderToday(alt){
   if(dayMap){ dayMap.remove(); dayMap = null; }
   alt.innerHTML = `<section class="month"><h3>Today, ${fmtLong(new Date())}</h3>
     ${vs.length ? `<div class="actions" style="margin:0 0 10px">${['map','list'].map(m => `<button type="button" class="btn${(state.todayMode || 'map') === m ? ' primary' : ''}" data-mode="${m}" aria-pressed="${(state.todayMode || 'map') === m}">${m === 'map' ? 'Map' : 'List'}</button>`).join('')}</div>` : ''}
-    ${vs.length && state.todayMode === 'list' ? `<div style="overflow-x:auto"><table class="day-table"><tr><th>#</th><th>Time</th><th>Visit</th><th>Address</th></tr>${vs.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.time || '')}${v.duration ? '<br><small>' + Number(v.duration) + ' min</small>' : ''}</td><td>${esc(v.name || 'Visit')}${v.done ? ' ✓' : ''}<br><small>${esc(v.hname || '')}</small></td><td>${v.postcode ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((v.address || '') + ' ' + v.postcode)}">${esc(v.address || '')} ${esc(v.postcode)}</a>` : esc(v.address || '')}</td></tr>`).join('')}</table></div><div class="actions"><button type="button" class="btn" data-today>Visit details</button></div>`
+    ${vs.length && state.todayMode === 'list' ? `<div style="overflow-x:auto"><table class="day-table"><tr><th>#</th><th>Time</th><th>Visit</th><th>Address</th><th></th></tr>${vs.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.time || '')}${v.duration ? '<br><small>' + Number(v.duration) + ' min</small>' : ''}</td><td>${esc(v.name || 'Visit')}${v.done ? ' ✓' : ''}<br><small>${esc(v.hname || '')}</small></td><td>${v.postcode ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((v.address || '') + ' ' + v.postcode)}">${esc(v.address || '')} ${esc(v.postcode)}</a>` : esc(v.address || '')}</td><td><button type="button" class="ev-x" data-tx="${v.id}" aria-label="Delete ${esc(v.name)} at ${esc(v.time)}">✕</button></td></tr>`).join('')}</table></div><div class="actions"><button type="button" class="btn" data-today>Visit details</button></div>`
     : vs.length ? `<p class="msg" id="mapMsg" role="status" style="min-height:0">Loading map…</p><div id="dayMap" class="today-map" hidden></div>
     <p style="font-size:13px">Numbers show visit order by time. The dashed line joins stops and is not a road route. Pins mark the postcode, not the exact door. To draw the map, postcodes are sent to postcodes.io and map images come from OpenStreetMap.</p>
     ${vs.map((v, i) => `<div class="visit"><div class="h"><span><b class="stop-no">${i + 1}</b> ${esc(v.time || '')} · ${esc(v.name || 'Visit')}${v.duration ? ' · ' + Number(v.duration) + ' min' : ''}${v.done ? ' ✓' : ''}</span></div>
       <small>${esc(v.hname || 'Client')} · ${esc(v.address || '')} ${esc(v.postcode || '')}</small>
-      <div class="actions" style="margin-top:8px">${v.postcode ? `<a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((v.address || '') + ' ' + v.postcode)}">Directions</a>` : ''}<button type="button" class="btn" data-today>Visit details</button></div></div>`).join('')}`
+      <div class="actions" style="margin-top:8px">${v.postcode ? `<a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((v.address || '') + ' ' + v.postcode)}">Directions</a>` : ''}<button type="button" class="btn" data-today>Visit details</button><button type="button" class="ev-x" data-tx="${v.id}" aria-label="Delete ${esc(v.name)} at ${esc(v.time)}">✕</button></div></div>`).join('')}`
     : '<p class="empty">No visits today.</p>'}</section>`;
   alt.querySelectorAll('[data-today]').forEach(b => b.onclick = () => openDay(todayKey));
+  alt.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => deleteOne(b.dataset.tx));
   alt.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { state.todayMode = b.dataset.mode; renderToday(alt); });
   if(vs.length && state.todayMode !== 'list') drawDayMap(vs);
 }
@@ -1421,6 +1422,16 @@ document.addEventListener('pointermove', e => { if(lpStart && Math.hypot(e.clien
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { clearTimeout(lpTimer); lpStart = null; }));
 document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('[data-k]')) e.preventDefault(); });
 document.addEventListener('click', e => { if(lpFired && e.target.closest && e.target.closest('[data-k]')){ e.stopImmediatePropagation(); e.preventDefault(); lpFired = false; } }, true);
+async function deleteOne(id, after){
+  const v = state.visits.find(x => x.id === id); if(!v) return;
+  if(!canWrite()) return blocked();
+  const combined = String(v.slot || '').includes(',') ? ` This removes all its times (${v.slot}).` : '';
+  if(!confirm(`Delete ${v.name}, ${fmtDay(parse(v.date))} at ${v.time}?${combined} This cannot be undone.`)) return;
+  if(isLocked(v.date) && !(await unlockForEdit(key(mondayOf(parse(v.date)))))) return;
+  state.visits = state.visits.filter(x => x.id !== id);
+  save(); render(); if(after) after();
+  toast('Deleted');
+}
 function openEditList(){
   const from = key(mondayOf(new Date()));
   const list = state.visits.filter(v => v.date >= from).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 60);
@@ -1428,16 +1439,9 @@ function openEditList(){
     ${list.map(v => `<div class="ev-row"><button class="visit" style="width:100%;text-align:left;background:#fff" data-ev="${v.id}"><div class="h"><span>${fmtDay(parse(v.date))} ${esc(v.time)}</span><span>${isLocked(v.date) ? '🔒 Locked' : money(visitPrice(v))}</span></div><small>${esc(v.name)} · ${esc(v.type)} · ${esc(v.hname || 'Client')}</small></button><button type="button" class="ev-x" data-xv="${v.id}" aria-label="Delete ${esc(v.name)}, ${fmtDay(parse(v.date))} ${esc(v.time)}">✕</button></div>`).join('') || '<p class="empty">No upcoming visits to edit.</p>'}
     <div class="actions"><button class="btn primary" id="x">Close</button></div>`);
   $('#x').onclick = close;
-  document.querySelectorAll('[data-xv]').forEach(b => b.onclick = async () => {
-    const v = state.visits.find(x => x.id === b.dataset.xv); if(!v) return;
-    if(!canWrite()) return blocked();
-    if(!confirm(`Delete ${v.name}, ${fmtDay(parse(v.date))} at ${v.time}? This cannot be undone.`)) return;
-    if(isLocked(v.date) && !(await unlockForEdit(key(mondayOf(parse(v.date)))))) return;
-    const top = $('#dlgBody').scrollTop;
-    state.visits = state.visits.filter(x => x.id !== v.id);
-    save(); render(); openEditList(); $('#dlgBody').scrollTop = top;
-    toast('Deleted');
-  });
+  document.querySelectorAll('[data-xv]').forEach(b => b.onclick = () => deleteOne(b.dataset.xv, () => {
+    const top = $('#dlgBody').scrollTop; openEditList(); $('#dlgBody').scrollTop = top;
+  }));
   document.querySelectorAll('[data-ev]').forEach(b => b.onclick = async () => {
     const v = state.visits.find(x => x.id === b.dataset.ev); if(!v) return;
     if(isLocked(v.date) && !(await unlockForEdit(key(mondayOf(parse(v.date)))))) return;
