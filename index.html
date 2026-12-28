@@ -277,6 +277,7 @@ dialog .dlg input,dialog .dlg textarea,dialog .dlg select,dialog .dlg .preview{-
 #archiveDock button{flex:0 0 auto;min-height:34px;padding:4px 18px;font-size:13px;border-radius:999px}
 .wrap{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 .load{display:grid;place-items:center;align-self:center;margin:4px auto 0;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:15px}.load-low{background:#2e7d32;color:#fff}.load-mid{background:#ffb300;color:#1d1d1d}.load-busy{background:#c62828;color:#fff}.load-key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0 0 10px}.load-key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}
+.dv-top{display:flex;gap:12px;align-items:flex-start;overflow-wrap:anywhere}.dv-top>div{min-width:0}.dv .dv-top .pf-thumb{width:72px;height:72px;flex:none;margin:0;font-size:34px;object-fit:cover;border-radius:50%;display:grid;place-items:center}.dv-time{font-weight:800;font-size:18px}.dv-time span{font-weight:500;font-size:13px}.dv-key{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-top:8px}.dv-key label{margin:0;white-space:nowrap;font-weight:600}.dv details{margin-top:6px;font-size:13px}.dv summary{cursor:pointer;font-weight:600;color:var(--brand)}.dv details small{display:block;margin-top:4px}.dv-acts{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}.dv-link{background:none;border:0;padding:6px 8px;font-family:inherit;font-size:13px;font-weight:600;color:var(--brand);text-decoration:underline;cursor:pointer}.dv-del{color:#c62828}.dv-link:disabled{opacity:.4;cursor:default}
 .inv-paid .h span,.inv-paid>small{text-decoration:line-through;opacity:.65}
 </style>
 </head>
@@ -441,7 +442,7 @@ function openPaws(){
 const COLS = ['id','date','time','slot','name','type','address','postcode','hname','hemail','price','food','meds','vet','notes','access','keycode','done','duration'];
 const toRow = v => { const r = {}; COLS.forEach(c => { r[c] = v[c] === undefined ? (c === 'done' ? false : null) : v[c]; }); return r; };
 let syncTimer, cloudIds = new Set();
-function setSync(t, err){ state.sync = t; state.syncErr = !!err; const el = $('#sync'); if(el){ el.textContent = t; el.style.color = err ? 'var(--warn)' : ''; } }
+function setSync(t, err){ state.sync = t; state.syncErr = !!err; const el = $('#sync'); if(el){ el.textContent = t; el.style.color = err ? 'var(--warn)' : ''; el.hidden = !err; } }
 function queueSync(){ clearTimeout(syncTimer); setSync('Saving…'); syncTimer = setTimeout(syncNow, 500); }
 let cloudSnap = new Map();
 function syncMessage(d){
@@ -633,11 +634,7 @@ function renderAuth(){
 function statusHtml(){
   const e = sb && state.ent; if(!e) return '';
   if(!e.has_access) return `<div class="banner warn"><span>${accessEndedText()}</span><button type="button" class="btn primary" id="subscribeBtn">Contact us to subscribe</button></div>`;
-  const d = e.days_remaining, end = fmtLong(new Date(e.subscription_end));
-  const t = e.access_reason === 'free_trial' ? `Free trial: ${d} day${d === 1 ? '' : 's'} left (ends ${end})`
-    : e.access_reason === 'referral_reward' ? `Free referral months: access until ${end}`
-    : `${e.access_type === 'yearly' ? 'Yearly' : 'Monthly'} plan · ${e.auto_renew ? 'renews' : 'ends'} ${end}`;
-  return `<p class="hint">${esc(t)}</p>`;
+  return '';
 }
 function monthTitle(view){
   const now = new Date(), a = new Date(now.getFullYear(), now.getMonth() + (state.offset || 0), 1);
@@ -785,7 +782,7 @@ function render(){
         <button type="button" data-view="invoices" aria-pressed="false">Invoices</button>
       </div>
     </div>
-    <p class="hint" id="sync" style="text-align:right;margin:6px 0 0${state.syncErr ? ';color:var(--warn)' : ''}">${sb ? esc(state.sync) : ''}</p>
+    <p class="hint" id="sync" ${state.syncErr ? '' : 'hidden'} style="text-align:right;margin:6px 0 0${state.syncErr ? ';color:var(--warn)' : ''}">${sb ? esc(state.sync) : ''}</p>
     <div id="capacityBox" hidden>${capacityHtml(months)}</div>
     <div id="scheduleContent" class="view-content">
     ${statusHtml()}
@@ -1103,10 +1100,15 @@ function openDay(k, edit){
   const vs = visitsOn(k), lk = isLocked(k), d = parse(k);
   show(`<h2>${edit ? 'Edit · ' : ''}${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h2>
     <p class="empty" style="margin-top:0">${vs.length} visit${vs.length===1?'':'s'} · ${money(dayTotal(k))}${lk?' · week locked':''}${edit && vs.length ? ' · tap Edit or Delete on a visit' : ''}</p>
-    ${vs.length ? vs.map(v => `<div class="visit"><div class="h"><span>${petPic(v)}${esc(v.time)} ${esc(v.name)} · ${v.type} · ${money(visitPrice(v))}</span>
-      <span style="display:flex;gap:4px"><button class="btn" data-edit="${v.id}" style="padding:2px 10px">Edit</button><button class="btn" data-copy="${v.id}" style="padding:2px 10px">Copy</button><button class="btn danger" data-del="${v.id}" ${lk && !edit ? 'disabled' : ''} style="padding:2px 10px">Delete</button></span></div>
-      <small>${esc(v.address)}, ${esc(v.postcode)} · ${esc(v.slot)}${v.hname ? ' · ' + esc(v.hname) : ''}</small><label style="margin:2px 0;font-weight:500"><input type="checkbox" data-done="${v.id}" ${v.done?'checked':''}> Done</label><small>Access: ${esc(v.access)}${v.keycode?' ('+esc(v.keycode)+')':''}</small>
-      ${v.food?`<small>Food: ${esc(v.food)}</small>`:''}${v.meds?`<small>Medication: ${esc(v.meds)}</small>`:''}${v.vet?`<small>Vet: ${esc(v.vet)}</small>`:''}${v.notes?`<small>Notes: ${esc(v.notes)}</small>`:''}</div>`).join('')
+    ${vs.length ? vs.map(v => `<div class="visit dv">
+      <div class="dv-top">${petPic(v)}<div><div class="dv-time">${esc(v.time)}${v.duration ? ` <span>${Number(v.duration)} min</span>` : ''}</div>
+        <b>${esc(v.name)}</b> (${esc(v.type)})<br><small>${esc(v.hname || 'No household name')}</small><br><small>${esc(v.address)}, ${esc(v.postcode)}</small></div></div>
+      <div class="dv-key"><div><small><b>Access:</b> ${esc(v.access)}</small>${v.keycode ? ` <button type="button" class="dv-link" data-code="${v.id}" aria-expanded="false">Show code</button>` : ''}
+        ${v.meds ? `<br><small><b>Medication:</b> ${esc(v.meds)}</small>` : ''}</div>
+        <label><input type="checkbox" data-done="${v.id}" ${v.done?'checked':''}> Done</label></div>
+      ${v.food || v.vet || v.notes ? `<details><summary>${[v.food && 'Food', v.vet && 'Vet', v.notes && 'Notes'].filter(Boolean).join(', ')}</summary>
+        ${v.food?`<small>Food: ${esc(v.food)}</small>`:''}${v.vet?`<small>Vet: ${esc(v.vet)}</small>`:''}${v.notes?`<small>Notes: ${esc(v.notes)}</small>`:''}</details>` : ''}
+      <div class="dv-acts"><button type="button" class="dv-link" data-edit="${v.id}">Edit</button><button type="button" class="dv-link" data-copy="${v.id}">Copy</button><button type="button" class="dv-link dv-del" data-del="${v.id}" ${lk && !edit ? 'disabled' : ''}>Delete</button></div></div>`).join('')
       : '<p class="empty">No visits yet. Add the first one for this day.</p>'}
     <div class="actions">${edit && vs.length ? `<button class="btn danger" id="delDay">${vs.length === 1 ? 'Delete visit' : 'Delete all ' + vs.length}</button>` : ''}<button class="btn" id="x">Close</button><button class="btn primary" id="addHere" ${lk && !edit ? 'disabled' : ''}>Add visit on this day</button></div>`);
   $('#x').onclick = close;
@@ -1123,6 +1125,10 @@ function openDay(k, edit){
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = async () => {
     if(lk && !(await unlockForEdit(key(mondayOf(parse(k)))))) return;
     openAdd(k, vs.find(v => v.id === b.dataset.edit));
+  });
+  document.querySelectorAll('[data-code]').forEach(b => b.onclick = () => {
+    const open = b.getAttribute('aria-expanded') !== 'true', v = vs.find(x => x.id === b.dataset.code);
+    b.setAttribute('aria-expanded', String(open)); b.textContent = open ? `Code: ${v.keycode} (hide)` : 'Show code';
   });
   document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => openAdd(k, {...vs.find(v => v.id === b.dataset.copy), id:'', date:k}));
   document.querySelectorAll('[data-done]').forEach(b => b.onchange = () => { toggleDone(b.dataset.done); render(); openDay(k, edit); });
