@@ -273,6 +273,9 @@ dialog .dlg input,dialog .dlg textarea,dialog .dlg select,dialog .dlg .preview{-
 .weeks#weeks[hidden]{display:none}.day-table{width:100%;border-collapse:collapse;font-size:14px}.day-table th,.day-table td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--line)}
 .ev-row{display:flex;align-items:center;gap:8px}.ev-row .visit{flex:1;min-width:0}.ev-x{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#c62828;color:#fff;font-size:18px;font-weight:700;cursor:pointer}
 #archiveDock{justify-content:center}
+#archiveDock{padding:6px 14px calc(6px + env(safe-area-inset-bottom))!important}
+#archiveDock button{flex:0 0 auto;min-height:34px;padding:4px 18px;font-size:13px;border-radius:999px}
+.wrap{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 .load{display:grid;place-items:center;align-self:center;margin:4px auto 0;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:15px}.load-low{background:#2e7d32;color:#fff}.load-mid{background:#ffb300;color:#1d1d1d}.load-busy{background:#c62828;color:#fff}.load-key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0 0 10px}.load-key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}
 .inv-paid .h span,.inv-paid>small{text-decoration:line-through;opacity:.65}
 </style>
@@ -417,7 +420,7 @@ function openPaws(){
   const latest = {};
   state.visits.slice().sort((a,b) => a.date.localeCompare(b.date)).forEach(v => latest[petKey(v)] = v);
   const stars = Object.entries(state.pets || {}).filter(([,p]) => p.regular).sort((a,b) => a[1].name.localeCompare(b[1].name));
-  show(`<h2>🐾 Paws of Fame</h2>${stars.length ? `<p class="empty">Tap a pet to book another visit.</p><div class="pf-wall">${stars.map(([k,p]) => `<div class="pf-item"><button type="button" class="pf-star" data-star="${esc(k)}">${petPic(latest[k] || p)}<b>${esc(p.name)}</b><small>${esc(p.hname || '')}</small></button><button type="button" class="btn" data-unstar="${esc(k)}" aria-label="Remove ${esc(p.name)} from Paws of Fame">Remove</button></div>`).join('')}</div>` : '<p class="empty">No regulars yet. Tick “Regular” when you add or edit a visit.</p>'}
+  show(`<h2>🐾 Paws of Fame</h2>${stars.length ? `<p class="empty">Tap a pet to book another visit.</p><div class="pf-wall">${stars.map(([k,p]) => `<div class="pf-item"><button type="button" class="pf-star" data-star="${esc(k)}">${petPic(latest[k] || p)}<b>${esc(p.name)}</b><small>${esc(p.hname || (latest[k] || {}).hname || 'No household name')}</small><small>${esc((latest[k] || {}).postcode || 'No postcode')}</small></button><button type="button" class="btn" data-unstar="${esc(k)}" aria-label="Remove ${esc(p.name)} from Paws of Fame">Remove</button></div>`).join('')}</div>` : '<p class="empty">No regulars yet. Tick “Regular” when you add or edit a visit.</p>'}
     <div class="actions"><button class="btn primary" id="x">Close</button></div>`);
   $('#x').onclick = close;
   document.querySelectorAll('[data-unstar]').forEach(b => b.onclick = async () => {
