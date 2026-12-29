@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Confirm your email</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f5;color:#13233f;text-align:center}
+  header{background:#152849;color:#fff;padding:22px;font-weight:700;font-size:1.25rem}
+  main{max-width:24rem;margin:0 auto;padding:32px 20px;line-height:1.5}
+  button{width:100%;padding:16px;border:0;border-radius:999px;background:#006b3f;color:#fff;font:600 1.05rem system-ui,sans-serif;cursor:pointer}
+  button:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<header>Pets Behaving</header>
+<main>
+  <h1>Confirm your email</h1>
+  <p id="msg" role="status">Tap the button if you expect invoices from your pet carer at this address.</p>
+  <button id="go">Confirm my email</button>
+</main>
+<script>
+  // A button tap is needed, so email scanners that open links cannot confirm by accident.
+  const API = 'https://xdwijvaggexosqkyexij.supabase.co/functions/v1/client-email';
+  const token = location.hash.slice(1), go = document.getElementById('go'), msg = document.getElementById('msg');
+  const bad = 'This link has expired or has already been used. Ask your pet carer to send a new one.';
+  if (!token) { msg.textContent = bad; go.hidden = true; }
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'confirm', token }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error();
+      msg.textContent = d.confirmed ? 'Thank you. Your email is confirmed.' : bad;
+      go.hidden = true;
+    } catch {
+      msg.textContent = 'That didn’t work. Check your connection and try again.';
+      go.disabled = false;
+    }
+  };
+</script>
+</body>
+</html>
