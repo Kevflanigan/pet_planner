@@ -1619,7 +1619,7 @@ function openDay(k, edit){
         ${v.meds ? `<br><small><b>Medication:</b> ${esc(v.meds)}</small>` : ''}</div>
         <label><input type="checkbox" data-done="${v.id}" ${v.done?'checked':''}> Done</label></div>
       ${slotsOf(v).map(x => logControls(x, slotsOf(v).length > 1 ? x.slot : '')).join('')}
-      ${k <= todayKey ? `<div class="actions" style="margin-top:8px;flex-wrap:wrap">${slotsOf(v).map(x => `<button type="button" class="btn" data-report="${v.id}" data-slot="${esc(x.slot || '')}">Visit report${slotsOf(v).length > 1 ? ' · ' + esc(x.slot) : ''}</button>`).join('')}</div>` : ''}
+      ${k <= todayKey ? `<div class="actions" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn" data-report="${v.id}">Visit report</button></div>` : ''}
       ${v.food || v.vet || v.notes ? `<details><summary>${[v.food && 'Food', v.vet && 'Vet', v.notes && 'Notes'].filter(Boolean).join(', ')}</summary>
         ${v.food?`<small>Food: ${esc(v.food)}</small>`:''}${v.vet?`<small>Vet: ${esc(v.vet)}</small>`:''}${v.notes?`<small>Notes: ${esc(v.notes)}</small>`:''}</details>` : ''}
       <div class="dv-acts"><button type="button" class="dv-link" data-edit="${v.id}">Edit</button><button type="button" class="dv-link" data-copy="${v.id}">Copy</button><button type="button" class="dv-link dv-del" data-del="${v.id}" ${lk && !edit ? 'disabled' : ''}>Delete</button></div></div>`).join('')
@@ -1649,7 +1649,7 @@ function openDay(k, edit){
   document.querySelectorAll('[data-done]').forEach(b => b.onchange = () => markDone(b.dataset.done, () => openDay(k, edit)));
   document.querySelectorAll('[data-vlog]').forEach(b => b.onclick = () => tapLog(b.dataset, () => openDay(k, edit)));
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => removeVisits([b.dataset.del], 'this visit'));
-  document.querySelectorAll('[data-report]').forEach(b => b.onclick = () => openReport(k, b.dataset.report, b.dataset.slot, edit));
+  document.querySelectorAll('[data-report]').forEach(b => b.onclick = () => openReport(k, b.dataset.report, edit));
 }
 
 function openAdd(k, ed){
@@ -2298,44 +2298,52 @@ const reportPhoto = file => new Promise((ok, bad) => {
   img.src = url;
 });
 const localReportKey = id => 'petrounds:report:' + state.user + ':' + id;
-// Ticks Done, then asks for the report if the visit has just been completed.
+// One report per pet per day: the same pet name for the same client.
+const reportGroupKey = v => [v.name, v.hemail || (v.hname || '') + (v.postcode || '')].map(x => String(x || '').trim().toLowerCase()).join('|');
+const petDay = v => state.visits.filter(x => x.date === v.date && reportGroupKey(x) === reportGroupKey(v))
+  .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')) || String(a.id).localeCompare(String(b.id)));
+const dayComplete = v => petDay(v).every(x => x.done || slotsOf(x).every(y => getLog(y).e));
+// Runs a Done or End tap, then asks for the report if that completed the pet's last visit of the day.
+function completing(id, action){
+  const get = () => state.visits.find(x => String(x.id) === String(id));
+  const before = get(), was = !!before && dayComplete(before);
+  action();
+  const v = get();
+  if(v && !was && dayComplete(v)) promptReport(v);
+}
 function markDone(id, refresh){
-  const was = !!state.visits.find(x => String(x.id) === String(id))?.done;
-  toggleDone(id); render(); if(refresh) refresh();
-  const v = state.visits.find(x => String(x.id) === String(id));
-  if(v && !was && v.done){
-    const all = slotsOf(v), last = [...all].reverse().find(x => getLog(x).e) || all[0];
-    promptReport(v, last.slot);
-  }
+  completing(id, () => { toggleDone(id); render(); if(refresh) refresh(); });
 }
 function tapLog(d, refresh){
-  const get = () => state.visits.find(x => String(x.id) === d.id);
-  const before = get() && getLog({...get(), slot:d.slot}).e;
-  logTap(d); render(); if(refresh) refresh();
-  const v = get();
-  if(d.vlog === 'end' && v && !before && getLog({...v, slot:d.slot}).e) promptReport(v, d.slot);
+  completing(d.id, () => { logTap(d); render(); if(refresh) refresh(); });
 }
-function promptReport(v, slot){
+function promptReport(v){
   if(v.date > todayKey) return;
   if(state.offline) return toast('Add the visit report and photos when you’re back online.');
-  openReport(v.date, String(v.id), slot || '', false, true);
+  openReport(v.date, String(v.id), false, true);
 }
-async function openReport(k, visitId, slot, edit, prompted){
+async function openReport(k, visitId, edit, prompted){
   const v = state.visits.find(x => String(x.id) === visitId); if(!v) return;
   if(state.offline) return tell('Visit reports need signal.');
-  const lid = logId({...v, slot}), cut = lid.lastIndexOf('|'), ids = {visit_id:lid.slice(0, cut), slot:lid.slice(cut + 1)};
-  let saved = null;
+  const group = petDay(v), groupIds = group.map(x => String(x.id));
+  const visitCount = group.reduce((n, x) => n + slotsOf(x).length, 0);
+  let ids = {visit_id:groupIds[0], slot:''}, saved = null;
   if(sb){
-    const r = await sb.from('visit_reports').select('*').match(ids).maybeSingle();
+    const r = await sb.from('visit_reports').select('*').in('visit_id', groupIds).order('updated_at', {ascending:false}).limit(1);
     if(r.error) return tell('The report could not be loaded. Check your connection and try again.');
-    saved = r.data;
-  } else saved = readJson(localReportKey(lid));
+    saved = r.data[0] || null;
+    if(saved) ids = {visit_id:saved.visit_id, slot:saved.slot};
+  } else {
+    const found = groupIds.find(id => readJson(localReportKey(id)));
+    if(found){ ids.visit_id = found; saved = readJson(localReportKey(found)); }
+  }
+  const lid = ids.visit_id;
   const rep = {notes:saved?.notes || '', tasks:saved?.tasks || [], photos:[...(saved?.photos || [])]};
   let sentAt = saved?.sent_at || null, adding = false;
   const email = String(v.hemail || '').trim();
   show(`<h2>Visit report · ${esc(v.name)}</h2>
     ${prompted && !sentAt ? `<div class="banner"><b>Visit done. Add photos and a note for ${esc(v.name)}’s owner 📷</b></div>` : ''}
-    <p class="empty" style="margin-top:0">${esc(fmtDay(parse(v.date)))}${slot ? ' · ' + esc(slot) : ''}<br>${email ? 'To: ' + esc(email) : 'No email saved for this client'}<br><span id="rp-sent"></span></p>
+    <p class="empty" style="margin-top:0">${esc(fmtDay(parse(v.date)))}${visitCount > 1 ? ' · all ' + visitCount + ' visits' : ''}<br>${email ? 'To: ' + esc(email) : 'No email saved for this client'}<br><span id="rp-sent"></span></p>
     <div id="rp-edit">
       <div style="display:flex;flex-wrap:wrap;gap:8px 16px">${REPORT_TASKS.map(t => `<label><input type="checkbox" name="rp-task" value="${t}" ${rep.tasks.includes(t) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
       <label for="rp-notes">How did the visit go?</label><textarea id="rp-notes" rows="5" maxlength="3000" style="width:100%">${esc(rep.notes)}</textarea>
@@ -2353,10 +2361,10 @@ async function openReport(k, visitId, slot, edit, prompted){
     document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { rep.photos.splice(Number(b.dataset.rm), 1); thumbs(); });
   };
   const previewHtml = () => {
-    const l = getLog({...v, slot});
+    const times = group.flatMap(x => slotsOf(x).map(y => getLog(y))).filter(l => l.s).sort((a, b) => String(a.s).localeCompare(String(b.s)));
     return `<p><b>Subject:</b> ${esc(state.service)}: visit report for ${esc(v.name)}</p><hr>
-      <h3>${esc(v.name)}’s visit, ${esc(fmtDay(parse(v.date)))}</h3>
-      ${l.s ? `<p>Time: ${hhmm(l.s)}${l.e ? ' to ' + hhmm(l.e) : ''}</p>` : ''}
+      <h3>${esc(v.name)}’s ${visitCount > 1 ? 'visits' : 'visit'}, ${esc(fmtDay(parse(v.date)))}</h3>
+      ${times.map(l => `<p>Time: ${hhmm(l.s)}${l.e ? ' to ' + hhmm(l.e) : ''}</p>`).join('')}
       ${rep.tasks.length ? `<ul>${rep.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       ${rep.notes ? `<p style="white-space:pre-wrap">${esc(rep.notes)}</p>` : ''}
       ${rep.photos.map((p, i) => `<img src="${esc(p)}" alt="Photo ${i + 1}" style="max-width:100%;border-radius:8px;margin:6px 0;display:block">`).join('')}
