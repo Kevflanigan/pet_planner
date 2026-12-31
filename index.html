@@ -1393,8 +1393,8 @@ function renderToday(alt){
   alt.querySelectorAll('[data-nextday]').forEach(b => b.onclick = () => { state.day = b.dataset.nextday === todayKey ? null : b.dataset.nextday; renderToday(alt); });
   alt.querySelectorAll('[data-addday]').forEach(b => b.onclick = () => openAdd(dk));
   alt.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => openAdd(dk, {...latestByPet()[b.dataset.reg], id:'', date:dk}));
-  alt.querySelectorAll('[data-vlog]').forEach(b => b.onclick = () => { logTap(b.dataset); render(); });
-  alt.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { toggleDone(b.dataset.next); render(); });
+  alt.querySelectorAll('[data-vlog]').forEach(b => b.onclick = () => tapLog(b.dataset));
+  alt.querySelectorAll('[data-next]').forEach(b => b.onclick = () => markDone(b.dataset.next));
   alt.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { state.todayMode = b.dataset.mode; renderToday(alt); });
   if(vs.length && state.todayMode === 'map') drawDayMap(vs);
 }
@@ -1646,8 +1646,8 @@ function openDay(k, edit){
     b.setAttribute('aria-expanded', String(open)); b.textContent = open ? `Code: ${v.keycode} (hide)` : 'Show code';
   });
   document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => openAdd(k, {...vs.find(v => v.id === b.dataset.copy), id:'', date:k}));
-  document.querySelectorAll('[data-done]').forEach(b => b.onchange = () => { toggleDone(b.dataset.done); render(); openDay(k, edit); });
-  document.querySelectorAll('[data-vlog]').forEach(b => b.onclick = () => { logTap(b.dataset); render(); openDay(k, edit); });
+  document.querySelectorAll('[data-done]').forEach(b => b.onchange = () => markDone(b.dataset.done, () => openDay(k, edit)));
+  document.querySelectorAll('[data-vlog]').forEach(b => b.onclick = () => tapLog(b.dataset, () => openDay(k, edit)));
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => removeVisits([b.dataset.del], 'this visit'));
   document.querySelectorAll('[data-report]').forEach(b => b.onclick = () => openReport(k, b.dataset.report, b.dataset.slot, edit));
 }
@@ -1831,7 +1831,7 @@ function openRun(k){
   $('#x').onclick = close;
   $('#pr').onclick = () => window.print();
   $('#rd').onchange = e => { if(e.target.value) openRun(e.target.value); };
-  document.querySelectorAll('[data-done]').forEach(b => b.onchange = () => { toggleDone(b.dataset.done); render(); openRun(k); });
+  document.querySelectorAll('[data-done]').forEach(b => b.onchange = () => markDone(b.dataset.done, () => openRun(k)));
 }
 
 function openEarn(){
@@ -2298,7 +2298,29 @@ const reportPhoto = file => new Promise((ok, bad) => {
   img.src = url;
 });
 const localReportKey = id => 'petrounds:report:' + state.user + ':' + id;
-async function openReport(k, visitId, slot, edit){
+// Ticks Done, then asks for the report if the visit has just been completed.
+function markDone(id, refresh){
+  const was = !!state.visits.find(x => String(x.id) === String(id))?.done;
+  toggleDone(id); render(); if(refresh) refresh();
+  const v = state.visits.find(x => String(x.id) === String(id));
+  if(v && !was && v.done){
+    const all = slotsOf(v), last = [...all].reverse().find(x => getLog(x).e) || all[0];
+    promptReport(v, last.slot);
+  }
+}
+function tapLog(d, refresh){
+  const get = () => state.visits.find(x => String(x.id) === d.id);
+  const before = get() && getLog({...get(), slot:d.slot}).e;
+  logTap(d); render(); if(refresh) refresh();
+  const v = get();
+  if(d.vlog === 'end' && v && !before && getLog({...v, slot:d.slot}).e) promptReport(v, d.slot);
+}
+function promptReport(v, slot){
+  if(v.date > todayKey) return;
+  if(state.offline) return toast('Add the visit report and photos when you’re back online.');
+  openReport(v.date, String(v.id), slot || '', false, true);
+}
+async function openReport(k, visitId, slot, edit, prompted){
   const v = state.visits.find(x => String(x.id) === visitId); if(!v) return;
   if(state.offline) return tell('Visit reports need signal.');
   const lid = logId({...v, slot}), cut = lid.lastIndexOf('|'), ids = {visit_id:lid.slice(0, cut), slot:lid.slice(cut + 1)};
@@ -2312,6 +2334,7 @@ async function openReport(k, visitId, slot, edit){
   let sentAt = saved?.sent_at || null, adding = false;
   const email = String(v.hemail || '').trim();
   show(`<h2>Visit report · ${esc(v.name)}</h2>
+    ${prompted && !sentAt ? `<div class="banner"><b>Visit done. Add photos and a note for ${esc(v.name)}’s owner 📷</b></div>` : ''}
     <p class="empty" style="margin-top:0">${esc(fmtDay(parse(v.date)))}${slot ? ' · ' + esc(slot) : ''}<br>${email ? 'To: ' + esc(email) : 'No email saved for this client'}<br><span id="rp-sent"></span></p>
     <div id="rp-edit">
       <div style="display:flex;flex-wrap:wrap;gap:8px 16px">${REPORT_TASKS.map(t => `<label><input type="checkbox" name="rp-task" value="${t}" ${rep.tasks.includes(t) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
@@ -2321,7 +2344,7 @@ async function openReport(k, visitId, slot, edit){
     </div>
     <div id="rp-preview" class="preview" hidden style="white-space:normal"></div>
     <p class="msg" id="rp-msg" role="status"></p>
-    <div class="actions" style="flex-wrap:wrap"><button type="button" class="btn" id="rp-day">Back to day</button><button type="button" class="btn" id="rp-toggle">Preview</button><button type="button" class="btn" id="rp-save">Save</button><button type="button" class="btn primary" id="rp-send" ${sb && email ? '' : 'disabled'}>Send email</button></div>`);
+    <div class="actions" style="flex-wrap:wrap"><button type="button" class="btn" id="rp-day">${prompted ? 'Not now' : 'Back to day'}</button><button type="button" class="btn" id="rp-toggle">Preview</button><button type="button" class="btn" id="rp-save">Save</button><button type="button" class="btn primary" id="rp-send" ${sb && email ? '' : 'disabled'}>Send email</button></div>`);
   const say = t => { $('#rp-msg').textContent = t; };
   const read = () => { rep.notes = $('#rp-notes').value.trim(); rep.tasks = [...document.querySelectorAll('[name=rp-task]:checked')].map(x => x.value); };
   const showSent = () => { $('#rp-sent').textContent = sentAt ? `Last sent ${new Date(sentAt).toLocaleString('en-GB')}` : ''; };
@@ -2367,7 +2390,7 @@ async function openReport(k, visitId, slot, edit){
     $('#rp-preview').hidden = !open; $('#rp-edit').hidden = open;
     $('#rp-toggle').textContent = open ? 'Back to editing' : 'Preview';
   };
-  $('#rp-day').onclick = () => openDay(k, edit);
+  $('#rp-day').onclick = () => prompted ? close() : openDay(k, edit);
   $('#rp-save').onclick = saveReport;
   $('#rp-send').onclick = async () => {
     const b = $('#rp-send'); read();
