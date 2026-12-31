@@ -1619,6 +1619,7 @@ function openDay(k, edit){
         ${v.meds ? `<br><small><b>Medication:</b> ${esc(v.meds)}</small>` : ''}</div>
         <label><input type="checkbox" data-done="${v.id}" ${v.done?'checked':''}> Done</label></div>
       ${slotsOf(v).map(x => logControls(x, slotsOf(v).length > 1 ? x.slot : '')).join('')}
+      ${k <= todayKey ? `<div class="actions" style="margin-top:8px;flex-wrap:wrap">${slotsOf(v).map(x => `<button type="button" class="btn" data-report="${v.id}" data-slot="${esc(x.slot || '')}">Visit report${slotsOf(v).length > 1 ? ' · ' + esc(x.slot) : ''}</button>`).join('')}</div>` : ''}
       ${v.food || v.vet || v.notes ? `<details><summary>${[v.food && 'Food', v.vet && 'Vet', v.notes && 'Notes'].filter(Boolean).join(', ')}</summary>
         ${v.food?`<small>Food: ${esc(v.food)}</small>`:''}${v.vet?`<small>Vet: ${esc(v.vet)}</small>`:''}${v.notes?`<small>Notes: ${esc(v.notes)}</small>`:''}</details>` : ''}
       <div class="dv-acts"><button type="button" class="dv-link" data-edit="${v.id}">Edit</button><button type="button" class="dv-link" data-copy="${v.id}">Copy</button><button type="button" class="dv-link dv-del" data-del="${v.id}" ${lk && !edit ? 'disabled' : ''}>Delete</button></div></div>`).join('')
@@ -1648,6 +1649,7 @@ function openDay(k, edit){
   document.querySelectorAll('[data-done]').forEach(b => b.onchange = () => { toggleDone(b.dataset.done); render(); openDay(k, edit); });
   document.querySelectorAll('[data-vlog]').forEach(b => b.onclick = () => { logTap(b.dataset); render(); openDay(k, edit); });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => removeVisits([b.dataset.del], 'this visit'));
+  document.querySelectorAll('[data-report]').forEach(b => b.onclick = () => openReport(k, b.dataset.report, b.dataset.slot, edit));
 }
 
 function openAdd(k, ed){
@@ -2279,6 +2281,108 @@ function openSummary(mk){
     const s = parse(mk);
     location.href = `mailto:${encodeURIComponent($('#to').value.trim())}?subject=${encodeURIComponent(state.service + ' – weekly visit summary: week of ' + fmtDay(s))}&body=${encodeURIComponent(txt)}`;
   };
+}
+
+/* ---------- visit reports ---------- */
+const REPORT_TASKS = ['Fed', 'Fresh water', 'Walked', 'Toilet break', 'Medication given', 'Home checked'];
+const REPORT_MAX_PHOTOS = 6;
+const reportPhoto = file => new Promise((ok, bad) => {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const r = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .7));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); bad(new Error('bad image')); };
+  img.src = url;
+});
+const localReportKey = id => 'petrounds:report:' + state.user + ':' + id;
+async function openReport(k, visitId, slot, edit){
+  const v = state.visits.find(x => String(x.id) === visitId); if(!v) return;
+  if(state.offline) return tell('Visit reports need signal.');
+  const lid = logId({...v, slot}), cut = lid.lastIndexOf('|'), ids = {visit_id:lid.slice(0, cut), slot:lid.slice(cut + 1)};
+  let saved = null;
+  if(sb){
+    const r = await sb.from('visit_reports').select('*').match(ids).maybeSingle();
+    if(r.error) return tell('The report could not be loaded. Check your connection and try again.');
+    saved = r.data;
+  } else saved = readJson(localReportKey(lid));
+  const rep = {notes:saved?.notes || '', tasks:saved?.tasks || [], photos:[...(saved?.photos || [])]};
+  let sentAt = saved?.sent_at || null, adding = false;
+  const email = String(v.hemail || '').trim();
+  show(`<h2>Visit report · ${esc(v.name)}</h2>
+    <p class="empty" style="margin-top:0">${esc(fmtDay(parse(v.date)))}${slot ? ' · ' + esc(slot) : ''}<br>${email ? 'To: ' + esc(email) : 'No email saved for this client'}<br><span id="rp-sent"></span></p>
+    <div id="rp-edit">
+      <div style="display:flex;flex-wrap:wrap;gap:8px 16px">${REPORT_TASKS.map(t => `<label><input type="checkbox" name="rp-task" value="${t}" ${rep.tasks.includes(t) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+      <label for="rp-notes">How did the visit go?</label><textarea id="rp-notes" rows="5" maxlength="3000" style="width:100%">${esc(rep.notes)}</textarea>
+      <label for="rp-files">Photos (up to ${REPORT_MAX_PHOTOS})</label><input type="file" id="rp-files" accept="image/*" multiple>
+      <div id="rp-thumbs" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"></div>
+    </div>
+    <div id="rp-preview" class="preview" hidden style="white-space:normal"></div>
+    <p class="msg" id="rp-msg" role="status"></p>
+    <div class="actions" style="flex-wrap:wrap"><button type="button" class="btn" id="rp-day">Back to day</button><button type="button" class="btn" id="rp-toggle">Preview</button><button type="button" class="btn" id="rp-save">Save</button><button type="button" class="btn primary" id="rp-send" ${sb && email ? '' : 'disabled'}>Send email</button></div>`);
+  const say = t => { $('#rp-msg').textContent = t; };
+  const read = () => { rep.notes = $('#rp-notes').value.trim(); rep.tasks = [...document.querySelectorAll('[name=rp-task]:checked')].map(x => x.value); };
+  const showSent = () => { $('#rp-sent').textContent = sentAt ? `Last sent ${new Date(sentAt).toLocaleString('en-GB')}` : ''; };
+  const thumbs = () => {
+    $('#rp-thumbs').innerHTML = rep.photos.map((p, i) => `<div style="text-align:center"><img src="${esc(p)}" alt="Photo ${i + 1}" style="width:90px;height:90px;object-fit:cover;border-radius:8px;display:block"><button type="button" class="dv-link" data-rm="${i}">Remove</button></div>`).join('');
+    document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { rep.photos.splice(Number(b.dataset.rm), 1); thumbs(); });
+  };
+  const previewHtml = () => {
+    const l = getLog({...v, slot});
+    return `<p><b>Subject:</b> ${esc(state.service)}: visit report for ${esc(v.name)}</p><hr>
+      <h3>${esc(v.name)}’s visit, ${esc(fmtDay(parse(v.date)))}</h3>
+      ${l.s ? `<p>Time: ${hhmm(l.s)}${l.e ? ' to ' + hhmm(l.e) : ''}</p>` : ''}
+      ${rep.tasks.length ? `<ul>${rep.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      ${rep.notes ? `<p style="white-space:pre-wrap">${esc(rep.notes)}</p>` : ''}
+      ${rep.photos.map((p, i) => `<img src="${esc(p)}" alt="Photo ${i + 1}" style="max-width:100%;border-radius:8px;margin:6px 0;display:block">`).join('')}
+      <p>${esc(state.service)}</p>`;
+  };
+  async function saveReport(){
+    if(adding){ say('Photos are still being added.'); return false; }
+    if(!canWrite()){ blocked(); return false; }
+    read();
+    if(sb){
+      const r = await sb.from('visit_reports').upsert({user_id:state.uid, ...ids, notes:rep.notes, tasks:rep.tasks, photos:rep.photos, updated_at:new Date().toISOString()});
+      if(r.error){ say('Not saved. Check your connection and try again.'); return false; }
+    } else {
+      try { localStorage.setItem(localReportKey(lid), JSON.stringify(rep)); } catch(e){ say('Not saved: this device is out of space.'); return false; }
+    }
+    say('Report saved.'); return true;
+  }
+  $('#rp-files').onchange = async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    adding = true; say('Adding photos…');
+    let failed = 0;
+    for(const f of files.slice(0, REPORT_MAX_PHOTOS - rep.photos.length)){
+      try { rep.photos.push(await reportPhoto(f)); } catch(x){ failed++; }
+    }
+    adding = false; thumbs();
+    say(failed ? `${failed} photo(s) could not be read.` : files.length && rep.photos.length >= REPORT_MAX_PHOTOS ? `Limit of ${REPORT_MAX_PHOTOS} photos reached.` : '');
+  };
+  $('#rp-toggle').onclick = () => {
+    const open = $('#rp-preview').hidden;
+    if(open){ read(); $('#rp-preview').innerHTML = previewHtml(); }
+    $('#rp-preview').hidden = !open; $('#rp-edit').hidden = open;
+    $('#rp-toggle').textContent = open ? 'Back to editing' : 'Preview';
+  };
+  $('#rp-day').onclick = () => openDay(k, edit);
+  $('#rp-save').onclick = saveReport;
+  $('#rp-send').onclick = async () => {
+    const b = $('#rp-send'); read();
+    if(!rep.notes && !rep.tasks.length && !rep.photos.length) return say('Add a note, a task or a photo first.');
+    if(!confirm(`${sentAt ? 'This report has already been sent. Send again' : 'Send this report'} to ${email}?`)) return;
+    b.disabled = true;
+    if(await saveReport()){
+      say('Sending…');
+      const {data, error} = await sb.functions.invoke('send-visit-report', {body:{...ids, to:email, service:state.service}});
+      if(error || !data || data.error) say(data?.error || 'Sorry, the report could not be sent.');
+      else { sentAt = data.sent_at; showSent(); say('Report sent.'); }
+    }
+    b.disabled = false;
+  };
+  thumbs(); showSent();
 }
 
 if(sb){
