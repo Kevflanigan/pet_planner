@@ -60,7 +60,7 @@ textarea{min-height:60px;resize:vertical}
 .wk .info b{display:block}
 .wk .info small{color:var(--mute)}
 .tag{font-size:14px;font-weight:600;background:var(--lock);padding:2px 8px;border-radius:99px;color:var(--brand-d)}
-dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:92vh;box-shadow:0 20px 60px #0004}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:92vh;max-height:calc(100dvh - 24px);box-shadow:0 20px 60px #0004}
 dialog::backdrop{background:#0a1a2099}
 .dlg{padding:20px}
 #archiveDock{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 20%);display:flex;justify-content:center;gap:10px;pointer-events:none}
