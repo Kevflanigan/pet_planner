@@ -624,9 +624,40 @@ const logId = v => v.id + '|' + (String(v.slot || '').includes(',') ? '' : v.slo
 const slotsOf = v => { const n = String(v.slot || '').split(',').map(x => x.trim()).filter(Boolean); return n.length > 1 ? n.map(slot => ({...v, slot})) : [v]; };
 const getLog = v => allLogs()[logId(v)] || {};
 const hhmm = t => new Date(t).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+const locating = new Set();
+function placeText(k, end, p){
+  const name = end ? 'End' : 'Start';
+  if(p) return `<a href="https://www.google.com/maps?q=${Number(p[0])},${Number(p[1])}" target="_blank" rel="noopener">${name} location</a> (±${Math.round(p[2])} m)`;
+  return locating.has(k + (end ? '|e' : '|s')) ? `${name}: getting location…` : `${name} location not captured`;
+}
+function captureLocation(k, end, time){
+  if(!navigator.geolocation) return;
+  const t = end ? 'e' : 's', tag = k + '|' + t;
+  locating.add(tag);
+  const finish = p => {
+    locating.delete(tag);
+    const all = allLogs(), l = all[k];
+    if(!l || l[t] !== time) return; // undone while we were waiting
+    if(p){ l[t + 'l'] = p; l.p = 1; writeJson(logsKey(), all); flushLogs(); }
+    refreshLogLines(k);
+  };
+  navigator.geolocation.getCurrentPosition(
+    g => finish([g.coords.latitude, g.coords.longitude, g.coords.accuracy]),
+    () => finish(null),
+    {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+}
+function refreshLogLines(k){
+  document.querySelectorAll('[data-logk]').forEach(el => {
+    if(el.dataset.logk !== k) return;
+    const i = k.lastIndexOf('|');
+    const v = state.visits.find(x => String(x.id) === k.slice(0, i));
+    if(v) el.innerHTML = (el.dataset.label ? esc(el.dataset.label) + ': ' : '') + logLine({...v, slot:k.slice(i + 1)});
+  });
+}
 function logLine(v){
   const l = getLog(v); if(!l.s) return '';
-  return (l.e ? `Visited ${hhmm(l.s)} to ${hhmm(l.e)} · ${Math.round((new Date(l.e) - new Date(l.s)) / 60000)} min` : `Started ${hhmm(l.s)}`) + (l.p && (l.f || state.offline) ? ' · saved on this phone only' : '');
+  const k = logId(v), places = [placeText(k, false, l.sl), l.e ? placeText(k, true, l.el) : ''].filter(Boolean).join(' · ');
+  return (l.e ? `Visited ${hhmm(l.s)} to ${hhmm(l.e)} · ${Math.round((new Date(l.e) - new Date(l.s)) / 60000)} min` : `Started ${hhmm(l.s)}`) + (l.p && (l.f || state.offline) ? ' · saved on this phone only' : '') + '<br>' + places;
 }
 function logControls(v, label){
   const l = getLog(v), live = v.date === todayKey || (l.s && !l.e), at = `data-id="${v.id}" data-slot="${esc(v.slot || '')}"`;
@@ -634,7 +665,7 @@ function logControls(v, label){
   const go = !live || l.e ? '' : l.s ? b('end', 'End visit', 'primary') : b('start', 'Start visit', 'primary');
   const line = logLine(v);
   if(!go && !line) return '';
-  return `<div class="actions" style="margin-top:8px;flex-wrap:wrap">${line || label ? `<small style="flex-basis:100%">${label ? esc(label) + (line ? ': ' : '') : ''}${line}</small>` : ''}${go}${l.s ? b('undo', 'Undo', '') : ''}</div>`;
+  return `<div class="actions" style="margin-top:8px;flex-wrap:wrap">${line || label ? `<small style="flex-basis:100%" data-logk="${esc(logId(v))}" data-label="${esc(label || '')}">${label ? esc(label) + (line ? ': ' : '') : ''}${line}</small>` : ''}${go}${l.s ? b('undo', 'Undo', '') : ''}</div>`;
 }
 function logTap(d){
   const v = state.visits.find(x => String(x.id) === d.id); if(!v) return;
@@ -642,11 +673,14 @@ function logTap(d){
   if(isLocked(v.date)) return tell('This week is locked.');
   const all = allLogs(), k = logId({...v, slot:d.slot}), l = all[k] || {}, now = new Date().toISOString();
   const wasEnded = !!l.e;
-  if(d.vlog === 'start') l.s = l.s || now;
-  else if(d.vlog === 'end') l.e = l.e || now;
-  else if(l.e) l.e = null; else l.s = null;
-  all[k] = {s:l.s || null, e:l.e || null, p:1};
+  let capture = '';
+  if(d.vlog === 'start'){ if(!l.s){ l.s = now; capture = 's'; } }
+  else if(d.vlog === 'end'){ if(!l.e){ l.e = now; capture = 'e'; } }
+  else if(l.e){ l.e = null; l.el = null; }
+  else { l.s = null; l.sl = null; }
+  all[k] = {s:l.s || null, e:l.e || null, sl:l.sl || null, el:l.el || null, p:1};
   writeJson(logsKey(), all);
+  if(capture) captureLocation(k, capture === 'e', now);
   const allEnded = slotsOf(v).every(x => getLog(x).e);
   if((d.vlog === 'end' && allEnded && !v.done) || (d.vlog === 'undo' && wasEnded && v.done)) toggleDone(v.id);
   flushLogs();
@@ -656,9 +690,11 @@ async function flushLogs(){
   for(const [k, l] of Object.entries(allLogs())){
     if(!l.p) continue;
     const i = k.lastIndexOf('|');
-    const r = await sb.from('visit_logs').upsert({user_id:state.uid, visit_id:k.slice(0, i), slot:k.slice(i + 1), started_at:l.s, ended_at:l.e});
+    const r = await sb.from('visit_logs').upsert({user_id:state.uid, visit_id:k.slice(0, i), slot:k.slice(i + 1), started_at:l.s, ended_at:l.e,
+      start_lat:l.sl?.[0] ?? null, start_lng:l.sl?.[1] ?? null, start_acc:l.sl?.[2] ?? null,
+      end_lat:l.el?.[0] ?? null, end_lng:l.el?.[1] ?? null, end_acc:l.el?.[2] ?? null});
     const all = allLogs(), c = all[k];
-    if(c && c.s === l.s && c.e === l.e){ if(r.error) c.f = 1; else { delete c.p; delete c.f; } writeJson(logsKey(), all); }
+    if(c && JSON.stringify([c.s, c.e, c.sl, c.el]) === JSON.stringify([l.s, l.e, l.sl, l.el])){ if(r.error) c.f = 1; else { delete c.p; delete c.f; } writeJson(logsKey(), all); }
   }
 }
 async function loadLogs(){
@@ -667,7 +703,9 @@ async function loadLogs(){
   const r = await sb.from('visit_logs').select('*').gte('started_at', since).order('started_at', {ascending:false}).limit(1000);
   if(r.error) return;
   const all = {};
-  r.data.forEach(x => { all[x.visit_id + '|' + x.slot] = {s:x.started_at, e:x.ended_at}; });
+  r.data.forEach(x => { all[x.visit_id + '|' + x.slot] = {s:x.started_at, e:x.ended_at,
+    sl:x.start_lat == null ? null : [x.start_lat, x.start_lng, x.start_acc],
+    el:x.end_lat == null ? null : [x.end_lat, x.end_lng, x.end_acc]}; });
   Object.entries(allLogs()).forEach(([k, l]) => { if(l.p) all[k] = l; });
   writeJson(logsKey(), all);
 }
